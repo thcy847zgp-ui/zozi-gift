@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>من جنات إلى زوزي</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 45%, #160c2d 0%, #090616 55%, #020107 100%);
+      color: #fff;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+      perspective: 1400px;
+    }
+
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      padding: 20px 14px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .cube-title {
+      margin-top: 10px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: 720px;
+      transform-style: preserve-3d;
+    }
+    .cube-word {
+      display: inline-block;
+      padding: 7px 12px;
+      font-size: clamp(14px, 3.8vw, 20px);
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(145deg, rgba(162, 85, 255, 0.9), rgba(255, 65, 145, 0.85));
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 8px;
+      box-shadow:
+        0 4px 0 #4d1970,
+        0 7px 0 #2c0d42,
+        0 0 18px rgba(255, 90, 170, 0.45);
+      transform: rotateX(14deg) translateZ(12px);
+      animation: cubeFloat 3.5s ease-in-out infinite;
+    }
+    .cube-word:nth-child(even) {
+      animation-delay: 0.7s;
+      background: linear-gradient(145deg, rgba(72, 140, 255, 0.9), rgba(145, 70, 255, 0.85));
+      box-shadow:
+        0 4px 0 #24387d,
+        0 7px 0 #141e47,
+        0 0 18px rgba(105, 165, 255, 0.45);
+    }
+    @keyframes cubeFloat {
+      0%, 100% { transform: rotateX(14deg) translateY(0) translateZ(12px); }
+      50% { transform: rotateX(4deg) translateY(-5px) translateZ(22px); }
+    }
+
+    .top-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .badge {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #f5dfff;
+    }
+    .btn {
+      background: rgba(255, 95, 162, 0.22);
+      border: 1px solid rgba(255, 150, 200, 0.55);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .galaxy-grid {
+      width: 100%;
+      max-width: 900px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 22px 14px;
+      padding: 18px 10px;
+      transform-style: preserve-3d;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .planet-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.3s ease;
+    }
+    .planet-card:active { transform: scale(0.94); }
+
+    .sphere {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      position: relative;
+      background: radial-gradient(circle at 30% 30%, #3b3d54 0%, #171828 65%, #090912 100%);
+      box-shadow: inset -12px -12px 22px rgba(0, 0, 0, 0.78), 0 0 12px rgba(255, 255, 255, 0.08);
+      filter: grayscale(0.85) brightness(0.62);
+      transition: all 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+      display: grid;
+      place-items: center;
+    }
+    .sphere::after {
+      content: "🔒";
+      font-size: 20px;
+      opacity: 0.75;
+      transition: opacity 0.3s ease;
+    }
+    .planet-card.lit .sphere {
+      filter: none;
+      background: var(--p-bg);
+      box-shadow:
+        inset -12px -14px 24px rgba(0, 0, 0, 0.45),
+        0 0 28px var(--p-glow),
+        0 0 55px var(--p-glow);
+      transform: translateZ(20px) scale(1.06);
+    }
+    .planet-card.lit .sphere::after { opacity: 0; }
+
+    .saturn-ring {
+      position: absolute;
+      width: 122px;
+      height: 28px;
+      border-radius: 50%;
+      border: 6px solid rgba(235, 205, 145, 0.55);
+      transform: rotateX(70deg) rotateZ(-14deg);
+      pointer-events: none;
+    }
+
+    .planet-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #d8c8ff;
+    }
+    .planet-card.lit .planet-name {
+      color: #fff;
+      text-shadow: 0 0 10px var(--p-glow);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 2, 14, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(160deg, #1d1138, #120822);
+      border: 1px solid rgba(255, 190, 230, 0.45);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(200, 90, 255, 0.35);
+      animation: popIn 0.35s ease;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-card h2 {
+      font-size: 22px;
+      margin-bottom: 10px;
+      color: #ffd6f0;
+    }
+    .modal-card p {
+      font-size: 17px;
+      line-height: 1.7;
+      color: #fff;
+      margin-bottom: 18px;
+    }
+
+    .finale {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 520px;
+      margin-top: 10px;
+      animation: popIn 0.8s ease;
+    }
+    .finale.show { display: flex; }
+
+    .tulip-stage {
+      position: relative;
+      width: 260px;
+      height: 290px;
+      margin: 8px auto 16px;
+    }
+    .pixel {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      opacity: 0;
+      transform: translate(var(--sx), var(--sy)) scale(0.2) rotate(160deg);
+      transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s ease;
+      box-shadow: 0 0 10px currentColor;
+    }
+    .tulip-stage.assembled .pixel {
+      opacity: 1;
+      transform: translate(0, 0) scale(1) rotate(0deg);
+    }
+
+    .envelope-btn {
+      background: linear-gradient(135deg, #ff4d94, #a044ff);
+      color: #fff;
+      border: none;
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(255, 77, 148, 0.55);
+      margin-top: 8px;
+    }
+
+    .final-letter {
+      display: none;
+      margin-top: 18px;
+      width: 100%;
+      background: linear-gradient(160deg, rgba(40, 18, 65, 0.96), rgba(20, 8, 36, 0.96));
+      border: 1px solid rgba(255, 165, 215, 0.55);
+      border-radius: 20px;
+      padding: 22px 18px;
+      box-shadow: 0 0 40px rgba(255, 80, 160, 0.3);
+      animation: popIn 0.5s ease;
+    }
+    .final-letter.show { display: block; }
+    .final-letter p {
+      font-size: 16px;
+      line-height: 1.9;
+      color: #fff0f8;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="starCanvas"></canvas>
+
+  <div class="app">
+    <div id="cubeTitle" class="cube-title"></div>
+
+    <div class="top-bar">
+      <div class="badge" id="progressBadge">الكواكب المفتوحة: 0 / 11</div>
+      <button class="btn" onclick="toggleAudio()">🎵 تشغيل / إيقاف الموسيقى</button>
+    </div>
+
+    <div id="galaxyGrid" class="galaxy-grid"></div>
+
+    <div id="finale" class="finale">
+      <div id="tulipStage" class="tulip-stage"></div>
+      <button class="envelope-btn" onclick="openFinalLetter()">💌 اضغطي هنا حتى تطلع الرسالة</button>
+
+      <div id="finalLetter" class="final-letter">
+        <p>
+          كل عام وإنتِ بخير يا أحلى بنت خالة، إن شاء الله سنة حلوة عليج ومليانة فرح ونجاح وتحقيق أمنيات،
+          الله لا يحرمني منج ومن ضحكتج، وتبقين دوم منوّرة حياتنا. أحبج، وسنة سعيدة عليج يا روحي
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="planetModal" class="modal-backdrop" onclick="closeModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <h2 id="modalTitle"></h2>
+      <p id="modalText"></p>
+      <button class="btn" onclick="closeModal()">تمام</button>
+    </div>
+  </div>
+
+  <audio id="bgMusic" src="./ssong%20.mov" loop preload="auto" playsinline></audio>
+
+  <script>
+    const titleWords = ["من", "جنات", "إلى", "زوزي", "اتمنى", "الج", "سنة", "سعيدة"];
+    const cubeTitle = document.getElementById("cubeTitle");
+    titleWords.forEach((word) => {
+      const span = document.createElement("span");
+      span.className = "cube-word";
+      span.textContent = word;
+      cubeTitle.appendChild(span);
+    });
+
+    const planets = [
+      {
+        name: "الشمس",
+        msg: "صح مرات نتعارك بس راح ابقى احبج",
+        bg: "radial-gradient(circle at 30% 30%, #fff49e, #ff9d00 55%, #ff3b00)",
+        glow: "rgba(255, 165, 20, 0.8)"
+      },
+      {
+        name: "عطارد",
+        msg: "انت مو بنت خالتي بس انت اختي",
+        bg: "radial-gradient(circle at 30% 30%, #e0dad1, #9c9284 65%, #5c544b)",
+        glow: "rgba(210, 200, 185, 0.7)"
+      },
+      {
+        name: "الزهرة",
+        msg: "من تضوجين دائماً تذكري اكو احد يحبج مثلي مثلاً",
+        bg: "radial-gradient(circle at 30% 30%, #ffe8b6, #e6a953 60%, #995d22)",
+        glow: "rgba(245, 190, 110, 0.75)"
+      },
+      {
+        name: "الأرض",
+        msg: "احلى زوزي بالكوكب الأرضي",
+        bg: "radial-gradient(circle at 30% 30%, #80e8ff, #1f75fe 55%, #165e3b 85%)",
+        glow: "rgba(70, 175, 255, 0.8)"
+      },
+      {
+        name: "القمر",
+        msg: "انت احلى قمر",
+        bg: "radial-gradient(circle at 30% 30%, #ffffff, #cfd6e6 60%, #7d859c)",
+        glow: "rgba(225, 235, 255, 0.85)"
+      },
+      {
+        name: "المريخ",
+        msg: "لا تضوجين مني إذا يوم رزلتج",
+        bg: "radial-gradient(circle at 30% 30%, #ffad87, #d94c26 60%, #7d2111)",
+        glow: "rgba(240, 95, 55, 0.78)"
+      },
+      {
+        name: "المشتري",
+        msg: "من احد يضوجج تعاي كوليلي دائماً",
+        bg: "radial-gradient(circle at 30% 30%, #f7e1c1, #d69862 50%, #9c6239 85%)",
+        glow: "rgba(225, 165, 110, 0.75)"
+      },
+      {
+        name: "زحل",
+        msg: "شكرا الج لان دائماً تسمعين فضفضتي",
+        bg: "radial-gradient(circle at 30% 30%, #fff0c2, #cfa86b 62%, #856233)",
+        glow: "rgba(235, 200, 130, 0.78)",
+        hasRing: true
+      },
+      {
+        name: "أورانوس",
+        msg: "مستحيل اكدر أقارنج بغير وحده انت مختلفة الأقرب الي ولـ انو",
+        bg: "radial-gradient(circle at 30% 30%, #c8ffff, #5dd5e8 60%, #24788c)",
+        glow: "rgba(105, 225, 240, 0.8)"
+      },
+      {
+        name: "نبتون",
+        msg: "اريد نسوي ذكريات اكثر",
+        bg: "radial-gradient(circle at 30% 30%, #99baff, #2e59f2 60%, #102473)",
+        glow: "rgba(85, 125, 255, 0.85)"
+      },
+      {
+        name: "بلوتو",
+        msg: "وياج حتى ابسط اللحظات تصير ذكريات حلوة",
+        bg: "radial-gradient(circle at 30% 30%, #f2d4df, #b07c95 62%, #5e384b)",
+        glow: "rgba(205, 145, 175, 0.78)"
+      }
+    ];
+
+    const galaxyGrid = document.getElementById("galaxyGrid");
+    const progressBadge = document.getElementById("progressBadge");
+    const audio = document.getElementById("bgMusic");
+    const opened = new Set();
+    let finaleTriggered = false;
+
+    planets.forEach((p, idx) => {
+      const card = document.createElement("div");
+      card.className = "planet-card";
+      card.style.setProperty("--p-bg", p.bg);
+      card.style.setProperty("--p-glow", p.glow);
+      card.innerHTML = `
+        <div class="sphere">
+          ${p.hasRing ? '<div class="saturn-ring"></div>' : ""}
+        </div>
+        <div class="planet-name">${p.name}</div>
+      `;
+      card.onclick = () => openPlanet(idx, card);
+      galaxyGrid.appendChild(card);
+    });
+
+    function openPlanet(idx, card) {
+      audio.play().catch(() => {});
+      const p = planets[idx];
+      card.classList.add("lit");
+      opened.add(idx);
+      progressBadge.textContent = `الكواكب المفتوحة: ${opened.size} / ${planets.length}`;
+
+      document.getElementById("modalTitle").textContent = p.name;
+      document.getElementById("modalText").textContent = p.msg;
+      document.getElementById("planetModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("planetModal").classList.remove("open");
+      if (opened.size === planets.length && !finaleTriggered) {
+        finaleTriggered = true;
+        setTimeout(startExplosionAndTulip, 2200);
+      }
+    }
+
+    function toggleAudio() {
+      if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
+    }
+
+    function startExplosionAndTulip() {
+      galaxyGrid.style.opacity = "0";
+      galaxyGrid.style.transform = "scale(1.5)";
+      setTimeout(() => {
+        galaxyGrid.classList.add("hidden");
+        document.getElementById("finale").classList.add("show");
+        buildPixelTulip();
+      }, 750);
+    }
+
+    function buildPixelTulip() {
+      const stage = document.getElementById("tulipStage");
+      stage.innerHTML = "";
+
+      const art = [
+        "..R...P...R..",
+        ".RRR.PPP.RRR.",
+        ".RRR.PPP.RRR.",
+        "..R...P...R..",
+        "...G..G..G...",
+        ".G.G..G..G.G.",
+        "..GG.GGG.GG..",
+        "...G..G..G...",
+        "....G.G.G....",
+        ".....WWW.....",
+        "....WWWWW....",
+        ".....G.G.....",
+        ".....G.G.....",
+        ".....GGG....."
+      ];
+
+      const colorMap = {
+        R: "#ff4d94",
+        P: "#c26bff",
+        G: "#38d97c",
+        W: "#ffd166"
+      };
+
+      const cell = 18;
+      const offsetX = (260 - art[0].length * cell) / 2;
+      const offsetY = 18;
+
+      art.forEach((row, r) => {
+        [...row].forEach((ch, c) => {
+          if (ch === ".") return;
+          const px = document.createElement("div");
+          px.className = "pixel";
+          px.style.left = `${offsetX + c * cell}px`;
+          px.style.top = `${offsetY + r * cell}px`;
+          px.style.background = colorMap[ch];
+          px.style.color = colorMap[ch];
+          const sx = (Math.random() - 0.5) * 420;
+          const sy = (Math.random() - 0.5) * 420;
+          px.style.setProperty("--sx", `${sx}px`);
+          px.style.setProperty("--sy", `${sy}px`);
+          px.style.transitionDelay = `${(r * 0.04) + Math.random() * 0.35}s`;
+          stage.appendChild(px);
+        });
+      });
+
+      requestAnimationFrame(() => {
+        setTimeout(() => stage.classList.add("assembled"), 80);
+      });
+    }
+
+    function openFinalLetter() {
+      document.getElementById("finalLetter").classList.add("show");
+    }
+
+    const canvas = document.getElementById("starCanvas");
+    const ctx = canvas.getContext("2d");
+    let stars = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: 140 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.4,
+        a: Math.random(),
+        d: (Math.random() * 0.02 + 0.005)
+      }));
+    }
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      stars.forEach((s) => {
+        s.a += s.d;
+        const alpha = 0.25 + Math.abs(Math.sin(s.a)) * 0.75;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      requestAnimationFrame(drawStars);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+    drawStars();
+  </script>
+</body>
+</html>
